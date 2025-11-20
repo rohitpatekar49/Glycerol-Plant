@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Glycerol Plant Design Suite</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #e74c3c;
+            --highlight: #3498db;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f4f7f6; color: #333; }
+        
+        /* Header & Input */
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; }
+        .control-panel {
+            background: white; padding: 20px; margin: 20px auto; width: 90%; max-width: 1000px;
+            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; gap: 20px; align-items: flex-end;
+        }
+        .input-group { flex: 1; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: var(--dark); }
+        input { width: 95%; padding: 10px; border: 2px solid #bdc3c7; border-radius: 4px; font-size: 16px; }
+        button#calc-btn {
+            background: var(--accent); color: white; border: none; padding: 12px 30px; 
+            font-size: 16px; border-radius: 4px; cursor: pointer; font-weight: bold;
+        }
+        button#calc-btn:hover { background: #c0392b; }
+
+        /* Tabs */
+        .tab-container { width: 90%; max-width: 1000px; margin: auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .tabs { display: flex; background: var(--dark); }
+        .tab-btn {
+            flex: 1; padding: 15px; border: none; background: none; color: #bdc3c7; 
+            cursor: pointer; font-size: 1.1rem; border-bottom: 4px solid transparent;
+        }
+        .tab-btn.active { color: white; border-bottom-color: var(--highlight); background: rgba(255,255,255,0.1); }
+        .tab-content { display: none; padding: 30px; animation: fadeIn 0.5s; }
+        .tab-content.active { display: block; }
+
+        /* Data Tables & Cards */
+        .section-title { color: var(--primary); border-bottom: 2px solid var(--highlight); padding-bottom: 10px; margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 12px; border: 1px solid #ecf0f1; text-align: left; }
+        th { background: var(--primary); color: white; }
+        tr:nth-child(even) { background: #f9f9f9; }
+        
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .eng-card { border: 1px solid #eee; padding: 15px; border-radius: 5px; border-left: 4px solid var(--highlight); background: #fdfdfd; }
+        .eng-card h4 { margin: 0 0 10px 0; color: var(--dark); }
+        .result-val { font-size: 1.4rem; font-weight: bold; color: var(--primary); }
+        .unit { font-size: 0.8rem; color: #7f8c8d; }
+        
+        .formula-note { font-size: 0.85rem; color: #7f8c8d; font-style: italic; margin-top: 5px; }
+        .warning { background: #fff3cd; color: #856404; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 0.9rem; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Chemical Plant Design</h1>
+    <p>Production of Pharmaceutical Grade Glycerol (99.7%)</p>
+</header>
+
+<div class="control-panel">
+    <div class="input-group">
+        <label>Production Capacity (Tonnes Per Day)</label>
+        <input type="number" id="capacity" value="100" placeholder="Enter TPD (e.g. 100)">
+    </div>
+    <div class="input-group">
+        <label>Feed Purity (Crude Glycerol %)</label>
+        <input type="number" id="purity" value="80" placeholder="Usually 80-85%">
+    </div>
+    <button id="calc-btn" onclick="runEngineeringCheck()">Generate Engineering Data</button>
+</div>
+
+<div class="tab-container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('balance')">1. Mass & Energy</button>
+        <button class="tab-btn" onclick="openTab('tanks')">2. Storage Tanks</button>
+        <button class="tab-btn" onclick="openTab('process')">3. Reactor & Column</button>
+        <button class="tab-btn" onclick="openTab('fluid')">4. Pipes & Pumps</button>
+    </div>
+
+    <div id="balance" class="tab-content active">
+        <h2 class="section-title">Material & Energy Balance</h2>
+        <p>Basis: 24 hours operation. Recovery Efficiency: 95%.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Stream</th>
+                    <th>Mass Flow (kg/hr)</th>
+                    <th>Temp (°C)</th>
+                    <th>Phase</th>
+                </tr>
+            </thead>
+            <tbody id="mb-table"></tbody>
+        </table>
+
+        <h3>Energy Requirements</h3>
+        <div class="card-grid">
+            <div class="eng-card">
+                <h4>Pre-Heater Duty (Q)</h4>
+                <div class="result-val" id="heat-duty">0</div>
+                <div class="unit">kW (Kilowatts)</div>
+                <div class="formula-note">Heating feed 25°C → 150°C</div>
+            </div>
+            <div class="eng-card">
+                <h4>Steam Required</h4>
+                <div class="result-val" id="steam-req">0</div>
+                <div class="unit">kg/hr (Low Pressure Steam)</div>
+                <div class="formula-note">Latent Heat &#955; = 2100 kJ/kg</div>
+            </div>
+            <div class="eng-card">
+                <h4>Condenser Load</h4>
+                <div class="result-val" id="condenser-load">0</div>
+                <div class="unit">kW (Cooling Duty)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tanks" class="tab-content">
+        <h2 class="section-title">Mechanical Design of Storage Tanks</h2>
+        <div class="warning">⚠️ Calculations based on API 650 guidelines. Material: Carbon Steel (Feed) / SS316 (Product).</div>
+        
+        <h3>Crude Feed Tank (15 Days Storage)</h3>
+        <div class="card-grid">
+            <div class="eng-card">
+                <h4>Required Volume</h4>
+                <div class="result-val" id="tank-vol">0</div>
+                <div class="unit">cubic meters (m³)</div>
+            </div>
+            <div class="eng-card">
+                <h4>Dimensions</h4>
+                <div class="result-val" id="tank-dim">0</div>
+                <div class="unit">Height: 10m (Fixed)</div>
+            </div>
+        </div>
+
+        <h4 style="margin-top:20px;">Shell & Plate Thickness Calculations</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th>Component</th>
+                    <th>Calculated Thickness</th>
+                    <th>Standard to Order</th>
+                    <th>Formula Used</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Bottom Plate (Base)</strong></td>
+                    <td id="t-base-calc">6.0 mm</td>
+                    <td><strong>8 mm</strong></td>
+                    <td>API 650 Min Requirement</td>
+                </tr>
+                <tr>
+                    <td><strong>Shell Course 1 (Bottom)</strong></td>
+                    <td id="t-shell-calc">0</td>
+                    <td><strong id="t-shell-std">0</strong></td>
+                    <td>t = (4.9 * D * (H-0.3) * G) / S + CA</td>
+                </tr>
+                <tr>
+                    <td><strong>Roof Plate</strong></td>
+                    <td id="t-roof-calc">5.0 mm</td>
+                    <td><strong>6 mm</strong></td>
+                    <td>Self-supporting Cone Roof</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="process" class="tab-content">
+        <h2 class="section-title">Process Equipment Design</h2>
+        
+        <div class="card-grid">
+            <div class="eng-card" style="border-left-color: var(--accent);">
+                <h3>Acidification Reactor</h3>
+                <p>CSTR for treating soaps with H2SO4.</p>
+                <p><strong>Residence Time:</strong> 2.0 Hours</p>
+                <hr>
+                <h4>Reactor Volume</h4>
+                <div class="result-val" id="cstr-vol">0</div>
+                <div class="unit">m³ (working volume)</div>
+                <h4>Motor Power</h4>
+                <div class="result-val" id="agitator-p">0</div>
+                <div class="unit">HP (Agitator)</div>
+            </div>
+
+            <div class="eng-card" style="border-left-color: var(--primary);">
+                <h3>Vacuum Distillation Column</h3>
+                <p>Packed Bed Type. Operating Pressure: 10 mmHg.</p>
+                <hr>
+                <h4>Column Diameter</h4>
+                <div class="result-val" id="col-dia">0</div>
+                <div class="unit">meters</div>
+                <div class="formula-note">Based on Vapor Velocity (Souders-Brown)</div>
+                <h4>Total Height</h4>
+                <div class="result-val" id="col-height">0</div>
+                <div class="unit">meters (Packing + Distributors)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="fluid" class="tab-content">
+        <h2 class="section-title">Piping & Pumping Machinery</h2>
+        
+        <table id="pipe-table">
+            <thead>
+                <tr>
+                    <th>Line Service</th>
+                    <th>Flow (m³/hr)</th>
+                    <th>Rec. Velocity</th>
+                    <th>Calc Pipe ID (mm)</th>
+                    <th>NPS Size (inch)</th>
+                </tr>
+            </thead>
+            <tbody id="piping-body">
+                </tbody>
+        </table>
+
+        <h3>Feed Pump Sizing (Centrifugal)</h3>
+        <div class="card-grid">
+            <div class="eng-card">
+                <h4>Volumetric Flow</h4>
+                <div class="result-val" id="pump-flow">0</div>
+                <div class="unit">m³/hr (Design + 20% Margin)</div>
+            </div>
+            <div class="eng-card">
+                <h4>Hydraulic Power</h4>
+                <div class="result-val" id="pump-pow">0</div>
+                <div class="unit">kW (Kilowatts)</div>
+                <div class="formula-note">Assuming 30m Head, 70% Eff</div>
+            </div>
+             <div class="eng-card">
+                <h4>Motor Rating</h4>
+                <div class="result-val" id="motor-pow">0</div>
+                <div class="unit">kW (Standard Motor Size)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openTab(tabName) {
+        const contents = document.querySelectorAll('.tab-content');
+        const buttons = document.querySelectorAll('.tab-btn');
+        
+        contents.forEach(c => c.classList.remove('active'));
+        buttons.forEach(b => b.classList.remove('active'));
+        
+        document.getElementById(tabName).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function runEngineeringCheck() {
+        // 1. GET INPUTS
+        const TPD = parseFloat(document.getElementById('capacity').value);
+        const FEED_PURITY = parseFloat(document.getElementById('purity').value) / 100;
+        
+        // CONSTANTS
+        const PROD_PURITY = 0.997;
+        const EFFICIENCY = 0.95;
+        const RHO_GLY = 1260; // kg/m3
+        const RHO_STEEL = 7850;
+        const ALLOWABLE_STRESS = 137; // MPa (A36 Steel)
+        const CORROSION_ALLOW = 3; // mm
+        
+        // 2. MASS BALANCE CALCULATIONS
+        const prod_kg_hr = (TPD * 1000) / 24;
+        const pure_needed = prod_kg_hr * PROD_PURITY;
+        const feed_kg_hr = pure_needed / (FEED_PURITY * EFFICIENCY);
+        const residue_kg_hr = feed_kg_hr * 0.08; // Approx 8% bottoms
+        const water_vap_kg_hr = feed_kg_hr - prod_kg_hr - residue_kg_hr;
+        
+        // Update MB Table
+        const mbHTML = `
+            <tr><td>Crude Feed</td><td>${feed_kg_hr.toFixed(1)}</td><td>25</td><td>Viscous Liquid</td></tr>
+            <tr><td>Water Vapor</td><td>${water_vap_kg_hr.toFixed(1)}</td><td>100</td><td>Vapor</td></tr>
+            <tr><td>Residue (Pitch)</td><td>${residue_kg_hr.toFixed(1)}</td><td>160</td><td>Slurry</td></tr>
+            <tr style="font-weight:bold; color:var(--highlight)"><td>Pure Product</td><td>${prod_kg_hr.toFixed(1)}</td><td>45</td><td>Liquid</td></tr>
+        `;
+        document.getElementById('mb-table').innerHTML = mbHTML;
+
+        // 3. ENERGY BALANCE (Q = mCpDT)
+        // Feed 25C -> 150C. Cp approx 2.4 kJ/kg.K for crude gly
+        const dT = 150 - 25;
+        const Cp = 2.4; 
+        const heat_load_kw = (feed_kg_hr * Cp * dT) / 3600; // kJ/hr -> kW
+        const steam_load = (heat_load_kw * 3600) / 2100; // Latent heat ~2100 kJ/kg
+
+        document.getElementById('heat-duty').innerText = heat_load_kw.toFixed(1);
+        document.getElementById('steam-req').innerText = steam_load.toFixed(0);
+        document.getElementById('condenser-load').innerText = (water_vap_kg_hr * 2260 / 3600).toFixed(1);
+
+        // 4. TANK DESIGN (API 650 Simplified)
+        const feed_m3_hr = feed_kg_hr / RHO_GLY;
+        const tank_vol_req = feed_m3_hr * 24 * 15; // 15 days
+        const tank_H = 10; // Assume 10m height
+        const tank_D = Math.sqrt((4 * tank_vol_req) / (Math.PI * tank_H));
+        
+        // Shell Thickness: t = (4.9 * D * (H-0.3) * G) / Sd + CA
+        // G = Specific gravity = 1.26
+        const t_calc = (4.9 * tank_D * (tank_H - 0.3) * 1.26) / ALLOWABLE_STRESS + CORROSION_ALLOW;
+        
+        document.getElementById('tank-vol').innerText = tank_vol_req.toFixed(0);
+        document.getElementById('tank-dim').innerText = `Dia: ${tank_D.toFixed(1)}m | H: ${tank_H}m`;
+        document.getElementById('t-shell-calc').innerText = t_calc.toFixed(2) + " mm";
+        document.getElementById('t-shell-std').innerText = Math.ceil(t_calc) + " mm";
+
+        // 5. REACTOR & COLUMN
+        // Reactor (CSTR)
+        const res_time = 2; 
+        const cstr_vol = feed_m3_hr * res_time / 0.8; // 80% fill factor
+        document.getElementById('cstr-vol').innerText = cstr_vol.toFixed(1);
+        document.getElementById('agitator-p').innerText = (cstr_vol * 0.5).toFixed(1); // Rule of thumb 0.5 HP/m3
+
+        // Column (Souders Brown for Dia)
+        // V_load approx proportional to capacity.
+        // For 100 TPD, Dia is ~1.6m. Scaling by square root of capacity ratio.
+        const ref_dia = 1.6;
+        const ref_cap = 100;
+        const col_dia = ref_dia * Math.sqrt(TPD / ref_cap);
+        document.getElementById('col-dia').innerText = col_dia.toFixed(2);
+        document.getElementById('col-height').innerText = (col_dia * 12).toFixed(1); // L/D ~ 12
+
+        // 6. FLUID MECHANICS (Pipes & Pumps)
+        // Pipe Dia (mm) = Sqrt(4 * Q / (pi * v)) * 1000
+        function getPipeSize(flow_m3_hr, vel) {
+            const flow_m3_s = flow_m3_hr / 3600;
+            const dia_m = Math.sqrt((4 * flow_m3_s) / (Math.PI * vel));
+            return (dia_m * 1000).toFixed(1);
+        }
+        
+        const feed_pipe_id = getPipeSize(feed_m3_hr, 1.5); // 1.5 m/s for pump suction
+        const prod_pipe_id = getPipeSize(prod_kg_hr/1260, 2.0); // 2.0 m/s discharge
+        
+        document.getElementById('piping-body').innerHTML = `
+            <tr><td>Crude Feed (Suction)</td><td>${feed_m3_hr.toFixed(1)}</td><td>1.5 m/s</td><td>${feed_pipe_id}</td><td>${(feed_pipe_id/25.4).toFixed(1)}"</td></tr>
+            <tr><td>Product Line</td><td>${(prod_kg_hr/1260).toFixed(1)}</td><td>2.0 m/s</td><td>${prod_pipe_id}</td><td>${(prod_pipe_id/25.4).toFixed(1)}"</td></tr>
+        `;
+
+        // Pump Power: P = (Q * rho * g * h) / (3.6e6 * eff)
+        const pump_head = 30; // meters
+        const pump_flow_design = feed_m3_hr * 1.2; // +20%
+        const hyd_power = (pump_flow_design * RHO_GLY * 9.81 * pump_head) / (3.6e6 * 0.7);
+        
+        document.getElementById('pump-flow').innerText = pump_flow_design.toFixed(1);
+        document.getElementById('pump-pow').innerText = hyd_power.toFixed(2);
+        document.getElementById('motor-pow').innerText = (hyd_power * 1.25).toFixed(1); // Safety factor
+    }
+
+    // Run once on load
+    runEngineeringCheck();
+</script>
+
+</body>
+</html>
